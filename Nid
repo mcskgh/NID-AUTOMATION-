@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart NID Automation Tool</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; text-align: center; padding: 40px; background-color: #eef2f7; }
+        .container { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); display: inline-block; }
+        h2 { color: #333; }
+        canvas { border: 3px solid #007bff; border-radius: 8px; margin-top: 20px; display: block; margin-left: auto; margin-right: auto; background-color: #fff; }
+        .controls { margin-bottom: 20px; }
+        button { background-color: #007bff; color: white; border: none; padding: 12px 25px; cursor: pointer; border-radius: 5px; font-size: 16px; transition: 0.3s; margin-top: 15px; }
+        button:hover { background-color: #0056b3; }
+        input[type="file"] { margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>স্মার্ট NID ফটো অটোমেশন 📸</h2>
+        <p>ছবি আপলোড করুন, এটি স্বয়ংক্রিয়ভাবে সঠিক অনুপাতে ক্রপ হয়ে যাবে।</p>
+        
+        <div class="controls">
+            <input type="file" id="upload" accept="image/*">
+        </div>
+        
+        <canvas id="canvas"></canvas>
+        
+        <button id="downloadBtn" style="display:none;">সঠিক মাপে ডাউনলোড করুন 📥</button>
+    </div>
+
+    <script>
+        const upload = document.getElementById('upload');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const downloadBtn = document.getElementById('downloadBtn');
+
+        // NID কার্ডের আদর্শ মাপ (পিক্সেল)
+        const targetWidth = 325; 
+        const targetHeight = 203;
+
+        upload.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const img = new Image();
+                img.onload = () => {
+                    canvas.width = targetWidth;
+                    canvas.height = targetHeight;
+
+                    // স্মার্ট ক্রপিং লজিক (Aspect Ratio ঠিক রাখা)
+                    const imgRatio = img.width / img.height;
+                    const targetRatio = targetWidth / targetHeight;
+                    
+                    let sourceX = 0, sourceY = 0, sourceWidth = img.width, sourceHeight = img.height;
+
+                    if (imgRatio > targetRatio) {
+                        // ছবি বেশি চওড়া হলে দুই পাশ থেকে কাটা হবে
+                        sourceWidth = img.height * targetRatio;
+                        sourceX = (img.width - sourceWidth) / 2;
+                    } else {
+                        // ছবি বেশি লম্বা হলে উপর-নিচ থেকে কাটা হবে
+                        sourceHeight = img.width / targetRatio;
+                        sourceY = (img.height - sourceHeight) / 2;
+                    }
+
+                    // ছবি ড্র করা (drawImage এর ৯টি প্যারামিটার ব্যবহার করে)
+                    ctx.drawImage(img, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, targetWidth, targetHeight);
+                    
+                    downloadBtn.style.display = 'inline-block';
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        downloadBtn.addEventListener('click', () => {
+            const link = document.createElement('a');
+            link.download = 'smart-nid-photo.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        });
+    </script>
+
+</body>
+</html>
